@@ -10,7 +10,8 @@ out from the templates or photos, not stated by Knitwise. The tutorial videos we
 - 1 pixel = 1 knitted loop. Never resize or resample the template.
 - Max 4 yarn colors in total, including background and trim, out of 36 yarns.
 - Use exact palette RGB values. Black is 9,9,9 (not 0,0,0); Bleach is 253,250,250 (not 255,255,255).
-- Trim (collar, cuffs, hems) is one solid color, and must be one of the 4.
+- All the trim (collar, cuffs, hems and any other trim area) is one color, the same on every piece, and must be one of the 4.
+  Confirmed on 2026-12-17: Knitwise refused a kids crewneck file with cuffs in a second color.
 - Never edit or cover the factory layer. Keep it visible and on top when exporting.
 - No anti-aliasing, soft brushes or partial opacity: they create extra colors.
 
@@ -121,6 +122,9 @@ Our own lessons from making concepts (last updated 2026-12-16), judged from rend
   below the collar.
 - Characters can crop at the side edge, especially rotated ones with skis or poles. Shrink or recenter them.
 - Keep sleeves simpler than the body: a cuff scene or stripes that repeat its motifs, with scattered dots above.
+- Beanies: the six crown points can hold one idea seen from above, such as a snowflake arm or a ridge in each point. Preview
+  the hat from the top as well as the front and back. Keep side characters within 70 px of the front center, or they
+  turn out of sight.
 
 **Making shapes readable at 1 px per loop**
 - Use flat shapes with two tones, such as a lit face and a shaded face split by a zigzag. This reads better than texture.

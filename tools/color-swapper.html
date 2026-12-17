@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Color swapper</title>
+<style>
+*{box-sizing:border-box;min-width:0}body{margin:0;height:100vh;display:flex;flex-direction:column;background:#fff;color:#1d2640;font:16px/1.45 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button,input{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,label:focus-within{outline:3px solid #cd5e38;outline-offset:2px}[hidden]{display:none!important}
+header{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:14px 20px;background:#1d2640;color:#fff}h1{font-size:22px;margin:0 auto 0 0}
+.btn{border:1px solid #1d264055;background:#fff;color:#1d2640;border-radius:8px;padding:9px 15px;font-weight:600;cursor:pointer;display:inline-block}.btn:hover{background:#e8eef5}.btn:disabled{opacity:.45;cursor:default}.main{background:#dda032;border-color:#dda032}.main:hover{background:#ecb54d}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+#start{margin:8vh auto;width:min(560px,92vw);padding:52px 28px;text-align:center;border:3px dashed #566e99;border-radius:18px;background:#eef3f9}#start h2{margin:0 0 8px;font-size:26px}#start p{margin:0 0 20px}
+.over #start,.over #view{outline:4px solid #dda032}
+#app{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 430px;grid-template-rows:minmax(0,1fr)}#left{padding:16px 20px;display:flex;flex-direction:column;gap:10px}
+#info{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}#info b{margin-right:auto;overflow-wrap:anywhere}#info b span{font-weight:400;display:block}
+#view{flex:1;min-height:0;background:#c5d1d8;border-radius:12px;display:grid;place-items:center;padding:14px;overflow:hidden}canvas{image-rendering:pixelated;display:block;cursor:pointer}
+#right{overflow-y:auto;padding:16px 20px 40px;border-left:1px solid #d5dce6}h2{font-size:19px;margin:0 0 4px}.hint{margin:0 0 12px;color:#4a5672;font-size:15px}section{margin-bottom:28px}
+#slots{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.slot{display:flex;gap:10px;align-items:center;text-align:left;background:#fff;border:2px solid #d5dce6;border-radius:10px;padding:8px}.slot[aria-pressed=true]{border-color:#1d2640;background:#eef3f9}.slot i{width:38px;height:38px;border-radius:50%;border:1px solid #0004;flex:none}.slot b{display:block;line-height:1.2}.slot small{color:#4a5672;font-size:13px}
+#yarns{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.yarn{border:0;background:none;padding:0;font-size:12px;line-height:1.15}.yarn i{display:block;height:26px;border-radius:7px;border:1px solid #0003;margin-bottom:3px}.yarn[aria-pressed=true] i{outline:3px solid #1d2640;outline-offset:1px}.yarn:hover i{transform:scale(1.06)}
+#trim{display:flex;gap:18px;padding:8px}.pick{width:46px;height:46px;border-radius:50%;border:1px solid #0004;padding:0}.pick[aria-pressed=true]{box-shadow:0 0 0 3px #fff,0 0 0 6px #1d2640}
+.note{border-radius:10px;padding:10px 12px;margin:0 0 10px;background:#fbe3d9;font-size:15px}.note.soft{background:#f7ecd0}
+#acts{display:flex;flex-wrap:wrap;gap:8px}@media(max-width:860px){#app{grid-template-columns:1fr;grid-template-rows:42vh minmax(0,1fr)}header{padding:10px 14px}.btn{padding:6px 10px;font-size:14px}#left{padding:10px 14px}#right{border:0;border-top:1px solid #d5dce6}}
+</style></head><body>
+<header><h1>Color swapper</h1><label class="btn" for="file">Open a BMP</label><input type="file" id="file" accept=".bmp,image/bmp"><span id="acts" hidden><button class="btn" id="undo">Undo</button> <button class="btn" id="reset">Start over</button> <button class="btn" id="copy">Copy changes for Claude</button> <button class="btn main" id="save">Save new BMP</button></span></header>
+<div id="start"><h2>Open a knitting file</h2><p>Choose a BMP from your <b>designs</b> folder, or drop one anywhere on this page. Nothing is uploaded: the file stays on your computer.</p><label class="btn main" for="file">Choose a file</label><p class="note" id="err" role="alert" style="margin:20px 0 0" hidden></p></div>
+<main id="app" hidden><div id="left"><div id="info"><b id="name"></b><button class="btn" id="mode"></button></div><div id="view"><canvas id="cv"></canvas></div></div>
+<div id="right"><div id="notes" role="status"></div>
+<section><h2>Design colors</h2><p class="hint">Pick a color in the design, then the yarn to use instead.</p><div id="slots"></div><div id="yarns"></div></section>
+<section id="trimbox"><h2>Trim color</h2><p class="hint">Choose one of the design’s colors. Knitwise allows one color for all the trim: collar, cuffs, hem and any other edges.</p><div id="trim"></div></section></div></main>
+<script src="template-data.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), css = c => `rgb(${c.join()})`, rgb = i => YARNS[i].slice(1), same = (a, b) => a.every((v, i) => v === b[i]);
+let D = null, st = null, hist = [], cur = 0, hot = null, raw = false, dirty = false;
+// D: the open file. px = one byte per pixel: 0-2 factory (green, blue, yellow), 3+ = design color. edge = 1 where the pixel is trim.
+// st: the choices. colors[i] = yarn number, or -1 to keep a color that isn't a yarn; trim = the design color used for all the trim, or -1 if the template isn't known.
+function readBmp(buf) {
+  const v = new DataView(buf), u = new Uint8Array(buf); if (u.length < 54 || u[0] !== 66 || u[1] !== 77) throw 'This isn’t a BMP file.';
+  const off = v.getUint32(10, true), hs = v.getUint32(14, true), w = v.getInt32(18, true), hh = v.getInt32(22, true), h = Math.abs(hh), bits = v.getUint16(28, true), comp = v.getUint32(30, true);
+  if (comp && !(comp === 3 && bits === 32) || ![8, 24, 32].includes(bits)) throw 'This kind of BMP can’t be read here. Save it as an 8-bit BMP with no compression.';
+  const line = Math.ceil(w * bits / 32) * 4; if (w < 1 || off + line * h > u.length) throw 'This BMP is damaged or incomplete.';
+  const out = new Uint8Array(w * h * 3);
+  for (let y = 0; y < h; y++) for (let x = 0, r = off + (hh > 0 ? h - 1 - y : y) * line; x < w; x++) { const p = bits === 8 ? 14 + hs + u[r + x] * 4 : r + x * bits / 8, o = (y * w + x) * 3; out[o] = u[p + 2]; out[o + 1] = u[p + 1]; out[o + 2] = u[p]; }
+  return { w, h, rgb: out };
+}
+function load(name, buf) {
+  const { w, h, rgb: a } = readBmp(buf), px = new Uint8Array(w * h), edge = new Uint8Array(w * h), seen = new Map(), count = []; let nb = 0, ny = 0, sb = 0; const orig = [];
+  for (let i = 0, o = 0; i < px.length; i++, o += 3) {
+    const r = a[o], g = a[o + 1], b = a[o + 2];
+    if (r < 9 && g > 246 && b < 9) px[i] = 0; else if (r < 9 && g < 9 && b > 246) { px[i] = 1; nb++; sb += i; } else if (r > 246 && g > 246 && b < 9) { px[i] = 2; ny++; }
+    else { const k = r << 16 | g << 8 | b; if (!seen.has(k)) { if (orig.length > 11) throw 'This file has too many colors. Knitwise files use up to 4 yarns.'; seen.set(k, orig.length); orig.push([r, g, b]); count.push(0); } const c = seen.get(k); px[i] = 3 + c; count[c]++; }
+  }
+  if (!orig.length) throw 'No design was found in this file.';
+  const t = TEMPLATES[`${w}x${h}-${nb}-${ny}-${sb}`], inTrim = orig.map(() => 0);
+  (t ? t.trim : []).forEach(([x, y, tw, th]) => { for (let q = y; q < y + th; q++) for (let p = x; p < x + tw; p++) { const i = q * w + p; edge[i] = 1; inTrim[px[i] - 3]++; } });
+  const order = orig.map((_, i) => i).sort((a, b) => (count[b] - inTrim[b]) - (count[a] - inTrim[a]) || count[b] - count[a]), pos = []; order.forEach((o, i) => pos[o] = i);  // biggest color first
+  for (let i = 0; i < px.length; i++) if (px[i] > 2) px[i] = 3 + pos[px[i] - 3];
+  const colors = order.map(i => YARNS.findIndex(y => same(y.slice(1), orig[i])));
+  const box = [w, h, 0, 0]; for (let i = 0; i < px.length; i++) if (px[i] > 2) { const x = i % w, y = i / w | 0; if (x < box[0]) box[0] = x; if (y < box[1]) box[1] = y; if (x > box[2]) box[2] = x; if (y > box[3]) box[3] = y; }
+  const most = inTrim.indexOf(Math.max(...inTrim)); D = { name, w, h, px, edge, t, box, fixed: t && inTrim.filter(n => n).length > 1, orig: order.map(i => orig[i]), inBody: order.map(i => count[i] > inTrim[i]), first: { colors, trim: t ? pos[most] : -1 } };
+  st = structuredClone(D.first); hist = []; cur = 0; hot = null; raw = false; dirty = !!D.fixed; $('start').hidden = true; $('app').hidden = $('acts').hidden = false; render();
+}
+const color = i => st.colors[i] < 0 ? D.orig[i] : rgb(st.colors[i]), label = i => st.colors[i] < 0 ? 'Not a yarn' : YARNS[st.colors[i]][0];
+const used = () => [...new Set(st.colors.map((_, i) => i).filter(i => D.inBody[i] || st.trim === i))];
+const light = c => { const [r, g, b] = c.map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4), y = .2126 * r + .7152 * g + .0722 * b; return y > .008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y; };
+function change(f) { const b = JSON.stringify(st); f(); if (JSON.stringify(st) !== b) { hist.push(b); dirty = true; } render(); }
+function draw() {
+  const { w, h, px, edge } = D, c = $('cv'), g = c.getContext('2d'), [x0, y0, x1, y1] = raw ? [0, 0, w - 1, h - 1] : D.box, cw = x1 - x0 + 1, ch = y1 - y0 + 1; if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; } const im = g.createImageData(w, h), o = im.data, F = [[0, 254, 0], [0, 0, 254], [254, 254, 0]], C = st.colors.map((_, i) => color(i));
+  for (let i = 0, q = 0; i < px.length; i++, q += 4) {
+    const k = px[i], p = edge[i]; if (k < 3 && !raw) continue; const s = p ? st.trim : k - 3, v = k < 3 ? F[k] : C[s]; let f = 1;
+    if (hot && k > 2 && !(hot.trim ? p : s === hot.slot)) f = .22;
+    o[q] = v[0]; o[q + 1] = v[1]; o[q + 2] = v[2]; o[q + 3] = 255 * f;
+  }
+  g.putImageData(im, -x0, -y0); const b = $('view'), a = D.t?.narrow ? .8 : 1, s = Math.min((b.clientWidth - 28) / (cw * a), (b.clientHeight - 28) / ch); c.style.width = cw * a * s + 'px'; c.style.height = ch * s + 'px';
+}
+const esc = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt()};`);
+function render() {
+  const n = used().length, keep = document.activeElement?.dataset?.k;
+  $('name').innerHTML = `${esc(D.name)}<span>${D.t ? `${D.t.product}, ${D.t.size}` : 'Template not recognized'}</span>`; $('mode').textContent = raw ? 'Show pieces only' : 'Show the whole file'; $('undo').disabled = !hist.length; $('reset').disabled = JSON.stringify(st) === JSON.stringify(D.first);
+  $('slots').innerHTML = st.colors.map((_, i) => `<button class="slot" data-k="s${i}" data-slot="${i}" aria-pressed="${i === cur}"><i style="background:${css(color(i))}"></i><span><b>${label(i)}</b><small>${i >= D.first.colors.length ? 'Added for trim' : st.colors[i] !== D.first.colors[i] ? 'was ' + (D.first.colors[i] < 0 ? 'not a yarn' : YARNS[D.first.colors[i]][0]) : D.inBody[i] ? 'Color ' + (i + 1) : 'Trim only'}</small></span></button>`).join('') + (D.t && st.colors.length < 4 ? '<button class="slot" data-k="add" id="add"><span><b>Add a yarn</b><small>For the trim</small></span></button>' : '');
+  $('yarns').innerHTML = YARNS.map((y, i) => `<button class="yarn" data-k="y${i}" data-yarn="${i}" aria-pressed="${st.colors[cur] === i}"><i style="background:${css(y.slice(1))}"></i>${y[0]}</button>`).join('');
+  $('trimbox').hidden = !D.t; $('trim').innerHTML = st.colors.map((_, i) => `<button class="pick" data-k="t${i}" data-use="${i}" aria-pressed="${st.trim === i}" aria-label="Trim: ${label(i)}" title="${label(i)}" style="background:${css(color(i))}"></button>`).join('');
+  const N = [], S = [], u = used();
+  if (!D.t) N.push('This file doesn’t match a blank Knitwise template, so the trim can’t be told apart from the design. You can still swap colors.');
+  if (D.fixed) N.push('This file had more than one trim color, which Knitwise doesn’t allow. All the trim is now one color. Choose which one below, then save.');
+  if (new Set(u.map(i => color(i).join())).size > 4) N.push('This design uses more than 4 yarns. Knitwise allows 4.');
+  if (u.some(i => st.colors[i] < 0)) N.push('A color in this file isn’t a Knitwise yarn. Pick a yarn for it.');
+  for (let a = 0; a < u.length; a++) for (let b = a + 1; b < u.length; b++) { const p = color(u[a]), q = color(u[b]); if (same(p, q)) S.push(`Two colors are both ${label(u[a])}, so their shapes will run together.`); else if (Math.abs(light(p) - light(q)) < 9) S.push(`${label(u[a])} and ${label(u[b])} are about equally dark, so shapes may blur together in yarn.`); }
+  $('notes').innerHTML = N.map(t => `<p class="note">${t}</p>`).join('') + S.map(t => `<p class="note soft">${t}</p>`).join('');
+  if (keep) document.querySelector(`[data-k="${keep}"]`)?.focus({ preventScroll: true }); draw();
+}
+function writeBmp() {
+  const { w, h, px, edge } = D, pal = [[0, 0, 254], [0, 254, 0], [254, 254, 0]], id = st.colors.map((_, i) => { if (!used().includes(i)) return 0; const c = color(i); let k = pal.findIndex(p => same(p, c)); if (k < 0) k = pal.push(c) - 1; return k; });
+  const line = Math.ceil(w / 4) * 4, off = 54 + 1024, u = new Uint8Array(off + line * h), v = new DataView(u.buffer); u[0] = 66; u[1] = 77;
+  [[2, u.length], [10, off], [14, 40], [18, w], [22, h], [34, line * h], [38, 2835], [42, 2835], [46, 256], [50, 256]].forEach(([o, n]) => v.setUint32(o, n, true)); v.setUint16(26, 1, true); v.setUint16(28, 8, true);
+  pal.forEach((c, i) => u.set([c[2], c[1], c[0], 0], 54 + i * 4));
+  for (let y = 0; y < h; y++) for (let x = 0, r = off + (h - 1 - y) * line; x < w; x++) { const i = y * w + x, k = px[i]; u[r + x] = k < 3 ? [1, 0, 2][k] : id[edge[i] ? st.trim : k - 3]; }
+  return u;
+}
+function summary() {
+  const f = D.first, n = (c, i) => c < 0 ? `RGB ${D.orig[i].join(', ')}` : YARNS[c][0], L = st.colors.map((c, i) => i < f.colors.length && c !== f.colors[i] ? `- ${n(f.colors[i], i)} is now ${n(c, i)}` : '').filter(Boolean);
+  return `I changed the colors of ${D.name} in the color swapper. Please make the same changes in the design's source, then rebuild it and its previews.\n\nColors:\n${L.join('\n') || '- no changes'}${D.t ? '\n\nTrim color: ' + label(st.trim) : ''}\n`;
+}
+async function open(file) { if (!file) return; if (dirty && !confirm('Open another file? Your color changes haven’t been saved.')) return; try { load(file.name, await file.arrayBuffer()); } catch (e) { const m = typeof e === 'string' ? e : 'This file couldn’t be opened.'; if (D) alert(m); else { $('err').textContent = m; $('err').hidden = false; } } }
+$('file').onchange = e => { open(e.target.files[0]); e.target.value = ''; };
+addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('over'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('over'); }); addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('over'); open(e.dataTransfer.files[0]); });
+$('slots').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'add') { change(() => { st.colors.push(YARNS.findIndex((_, i) => !st.colors.includes(i))); }); cur = st.colors.length - 1; hot = null; render(); } else { cur = +b.dataset.slot; render(); } };
+$('yarns').onclick = e => { const b = e.target.closest('button'); if (b) change(() => { st.colors[cur] = +b.dataset.yarn; }); };
+$('trim').onclick = e => { const b = e.target.closest('.pick'); if (b) change(() => { st.trim = +b.dataset.use; }); };
+const light2 = h => { if (JSON.stringify(h) !== JSON.stringify(hot)) { hot = h; draw(); } };
+$('trim').onmouseover = () => light2({ trim: 1 }); $('slots').onmouseover = e => { const b = e.target.closest('[data-slot]'); light2(b ? { slot: +b.dataset.slot } : null); }; $('trim').onmouseleave = $('slots').onmouseleave = () => light2(null);
+$('cv').onclick = e => { const c = $('cv'), r = c.getBoundingClientRect(), o = raw ? [0, 0] : D.box, i = (o[1] + Math.floor((e.clientY - r.top) / r.height * c.height)) * D.w + o[0] + Math.floor((e.clientX - r.left) / r.width * c.width), p = D.edge[i]; if (p) { $('trimbox').scrollIntoView({ block: 'nearest' }); $('trim').querySelector('[aria-pressed=true]').focus(); } else if (D.px[i] > 2) { cur = D.px[i] - 3; render(); } };
+$('mode').onclick = () => { raw = !raw; render(); }; const undo = () => { if (hist.length) { st = JSON.parse(hist.pop()); cur = Math.min(cur, st.colors.length - 1); dirty = hist.length > 0 || !!D.fixed; render(); } }; $('undo').onclick = undo; $('reset').onclick = () => { change(() => { st = structuredClone(D.first); }); };
+addEventListener('keydown', e => { if (D && (e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === 'z') { e.preventDefault(); undo(); } });
+$('save').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([writeBmp()], { type: 'image/bmp' })); a.download = D.name.replace(/(-recolored)?\.bmp$/i, '') + '-recolored.bmp'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9999); dirty = false; };
+$('copy').onclick = async () => { const t = summary(); try { await navigator.clipboard.writeText(t); } catch { const x = document.createElement('textarea'); x.value = t; document.body.append(x); x.select(); document.execCommand('copy'); x.remove(); } $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy changes for Claude', 1500); };
+addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); }); addEventListener('resize', () => D && draw());
+}
+</script></body></html>

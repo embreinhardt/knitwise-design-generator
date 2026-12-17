@@ -76,12 +76,28 @@ meet.
 
    > Make 5 concepts for a unisex classic crewneck, size M, about a fox who loves to sail. Keep one of them very simple.
 
-4. Pick a favorite and ask for changes until you like it.
-5. Upload the BMP to Knitwise and check it in the 3D preview, as in [step 4 above](#4-you-check-it-in-knitwise). Then order
+   Not sure what style you want? See [examples of eight styles](styles.md), from fair isle to photo.
+
+4. Answer a few quick questions about the style, the design and the colors you like. Claude then makes the concepts.
+5. Pick a favorite and ask for changes until you like it. To try out colors yourself, use the
+   [color swapper](#swap-colors-yourself).
+6. Upload the BMP to Knitwise and check it in the 3D preview, as in [step 4 above](#4-you-check-it-in-knitwise). Then order
    from Knitwise.
 
 Your designs are saved in `designs/`. Git ignores that folder, so they stay on your computer unless you choose to
 share them.
+
+## Swap colors yourself
+
+Double-click `tools/color-swapper.html` to open it in your browser, then open any BMP from your `designs/` folder. There is
+nothing to install, and your file stays on your computer.
+
+![The color swapper, with a sweater's pieces on the left and yarn and trim choices on the right](images/color-swapper.png)
+
+- **Design colors:** change each of the design's colors to any of the 36 yarns.
+- **Trim color:** choose which of the design's colors to use for the trim. Knitwise allows one color for all of it.
+- **Save new BMP:** saves a copy with `-recolored` in its name. Your original doesn't change.
+- **Copy changes for Claude:** paste this to Claude so later versions of the design keep your colors.
 
 ## What's in here
 
@@ -89,7 +105,9 @@ share them.
 |---|---|
 | `CLAUDE.md` | Instructions Claude follows for designing, organizing and checking files |
 | `knitwise-template-guide.md` | Template rules, design lessons and all 36 yarn colors, with links to every product guide. Also useful if you design by hand. |
-| `images/` | Pictures used in this README |
+| `styles.md` | Examples of eight sweater styles, to help you choose |
+| `images/` | Pictures used in this README and in `styles.md` |
+| `tools/` | The color swapper, a checker for knitting files, and the script that makes the swapper's template data |
 | `templates/` | One folder for each of the 20 products, with blank templates (BMP and PSD), a design guide and a labeled map |
 
 ## Good to know

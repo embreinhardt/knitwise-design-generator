@@ -5,8 +5,27 @@ hard rules (1 px = 1 loop, 4 yarns max, exact palette values, factory layer unto
 Then read the product's own guide, `templates/<style>/README.md`, and look at its `map.png`.
 Blank templates are in `templates/<style>/<size>.bmp`. Never modify them.
 
+## Ask before designing
+
+Before generating concepts for a new design, ask a few clarifying questions and wait for the answers. Ask them together, in
+one short round, and skip anything the request already answers. Always cover the first three:
+
+- **Style:** offer the standard ones: Christmas sweater, graphic, photo, subtle, fair isle, modern, retro, full scene, or a
+  mix. Always include a "Custom" option where they describe a different style in their own words. Link to the [pictures of each style](https://github.com/embreinhardt/knitwise-design-generator/blob/main/styles.md)
+  (`styles.md`) so they can compare. For a photo, ask for the image file.
+- **The design:** what must be in it, the mood (such as funny, classic or bold), and anything to avoid.
+- **Colors:** favorite colors, colors to avoid, and whether it should match something. Offer a few palettes from the yarn
+  list as examples.
+- **The basics, if missing:** product, size, who it's for, and how many concepts.
+
+If the person says to just go ahead or surprise them, choose for them and say what you assumed. Don't ask again for changes to
+existing concepts unless the request is unclear.
+
 ## How to design
 
+- **All the trim must be one color.** Collar, cuffs, hem, button bands, pocket tops and every other trim area use the same yarn,
+  and it must be one of the design's 4. Knitwise rejects files that break this. If someone asks for different trim colors,
+  explain the rule and offer to draw a colored band in the art next to the trim instead.
 - Read "What makes a design work" in `knitwise-template-guide.md` and the measurements in the product guide first.
 - Keep the main subject inside the product guide's best area box. Use its underarm rows and side seam columns for
   anything that continues across a seam.
@@ -48,9 +67,20 @@ concepts together, without waiting to be asked. For each concept include:
 One artifact per design: when revising, update the existing one instead of creating another. Record its
 link in `designs/<design-name>/README.md`, and give the link in the final reply.
 
+## Changing colors by hand
+
+`tools/color-swapper.html` lets people swap a design's yarns and trim color themselves. It opens in a browser with a
+double-click. Mention it when you deliver concepts or someone wants to try out colors.
+
+- It saves a new BMP and doesn't change the design's source or previews. When someone pastes its "changes for Claude" note or
+  gives you a recolored BMP, make the same changes in the design's `src/`, rebuild, and update the review artifact.
+- It has one control for all the trim, because Knitwise allows only one trim color.
+- After adding or changing a blank template, run `python3 tools/make-template-data.py`.
+
 ## Before calling it done
 
-- Check every BMP against its blank template: same dimensions, factory pixels unchanged, one trim color,
+- Run `python3 tools/check-bmp.py <files>` on every BMP you made or changed. Don't deliver a file that fails.
+- It checks each BMP against its blank template: same dimensions, factory pixels unchanged, one trim color,
   at most 4 yarns, all exact palette values, 8-bit with no RLE.
 - Check that the sides line up, following "The sides must line up at the seams" in `knitwise-template-guide.md`. Compare
   the colors along both side seams row by row, measured from the underarm rows, and along each sleeve's own seam. Then
