@@ -1,0 +1,12 @@
+# This repo is public. Everything is ignored unless it is allowed below,
+# so designs and any new files or folders stay private by default.
+/*
+
+# Shared files
+!/.gitignore
+!/*.md
+!/blank-templates/
+
+# Never share, even inside an allowed folder
+/CLAUDE.local.md
+.DS_Store
