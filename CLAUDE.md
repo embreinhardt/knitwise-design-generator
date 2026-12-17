@@ -1,12 +1,16 @@
 # Sweater designs
 
-Knit-ready sweater designs for Knitwise. Read `knitwise-template-guide.md` before designing: it has the
+Knit-ready designs for Knitwise. Read `knitwise-template-guide.md` before designing: it has the
 hard rules (1 px = 1 loop, 4 yarns max, exact palette values, factory layer untouched).
-Blank templates are in `blank-templates/<style>/<size>.bmp`. Never modify them.
+Then read the product's own guide, `templates/<style>/README.md`, and look at its `map.png`.
+Blank templates are in `templates/<style>/<size>.bmp`. Never modify them.
 
 ## How to design
 
-- Read "What makes a design work" and the size geometry in `knitwise-template-guide.md` first.
+- Read "What makes a design work" in `knitwise-template-guide.md` and the measurements in the product guide first.
+- Keep the main subject inside the product guide's best area box. Use its underarm rows and side seam columns for
+  anything that continues across a seam.
+- The bomber jacket, blanket, pillowcase and tote bag have narrow (0.8:1) pixels. Scale previews to 80% width.
 - If `designs/*/src/` has an existing toolkit (drawing tools, export, checks, previews), start from the closest one,
   copied into the new design's `src/`. Update its coordinates for the size. Don't import from or edit another
   design's folder. If there is none yet, write one.
@@ -50,4 +54,5 @@ link in `designs/<design-name>/README.md`, and give the link in the final reply.
   at most 4 yarns, all exact palette values, 8-bit with no RLE.
 - Look at the rendered front and back of every concept, at full size as well as in a contact sheet. Fix cropped or
   hidden motifs, colors that merge, and anything that could be mistaken for something else.
+- For split fronts, pockets, hoods, folded cuffs and upside-down halves, check the special steps in the product guide.
 - Say that files still need Knitwise's Format Checker, unless it has been run.

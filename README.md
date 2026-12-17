@@ -36,14 +36,14 @@ share them.
 | File or folder | What it is |
 |---|---|
 | `CLAUDE.md` | Instructions Claude follows for designing, organizing and checking files |
-| `knitwise-template-guide.md` | Template rules, design lessons and all 36 yarn colors. Also useful if you design by hand. |
-| `blank-templates/` | Blank templates by product and size (BMP and PSD) |
+| `knitwise-template-guide.md` | Template rules, design lessons and all 36 yarn colors, with links to every product guide. Also useful if you design by hand. |
+| `templates/` | One folder for each of the 20 products, with blank templates (BMP and PSD), a design guide and a labeled map |
 
 ## Good to know
 
 - Yarn colors have less contrast in real life than on screen, and small details can get lost.
-- The detailed measurements in the guide cover only the kids classic crewneck. For other products, Claude measures
-  the template as it goes, so check those designs more carefully.
+- The product guides were tested on the template files, not on knitted items or in Knitwise's own checker. Always look
+  at Knitwise's 3D preview before you order.
 - The design lessons come from looking at previews, not finished sweaters.
 - Use only logos and artwork you have permission to use.
 

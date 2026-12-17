@@ -1,7 +1,10 @@
-# Knitwise sweater template guide
+# Knitwise template guide
 
-Condensed from design.knitwise.com (read 2026-12-16). Items marked † are inferred from
-Knitwise's example diagrams or template shapes, not stated in the text. The tutorial videos were not reviewed.
+Rules and design advice for every product. Each product also has its own guide, with a labeled map, safe areas and
+measurements for every size: see [Product guides](#product-guides).
+
+Rules come from design.knitwise.com and the product pages on knitwise.com (read 2026-12-16). Items marked † are worked
+out from the templates or photos, not stated by Knitwise. The tutorial videos were not reviewed.
 
 ## Hard rules
 - 1 pixel = 1 knitted loop. Never resize or resample the template.
@@ -18,34 +21,77 @@ Knitwise's example diagrams or template shapes, not stated in the text. The tuto
 | Trim | magenta | One solid color |
 | Art base | red | All artwork |
 
-- Each style has its own template, downloaded per size from the Knitwise app.
-- Sweater pieces†: front, back, two sleeves, collar. "Wearer's RS" (right sleeve) is on the LEFT of the canvas.
-- Yellow at the neck is cut away†; keep artwork clear of it.
-- The example sweater template notes a seam allowance of about 3-5 px. Keep key details away from edges†.
-- Scale on the vest and dog sweater examples: 30 px ≈ 4 cm. Check the scale on the actual template.
-- Pixel aspect ratio is 1:1 for sweaters; 0.8:1 for blankets, pillowcases and tote bags.
+- Each style has its own template for each size. Never move a piece: the checker rejects shifted panels.
+- "Wearer's right sleeve" is on the LEFT of the canvas.
+- Yellow inside a neckline is cut away. Thin yellow lines mark a zip, a hood cut or a pocket position. Art can't go there.
+- Knitwise asks for 3-5 px of seam allowance at every edge. Some templates print their own figure.
 
-## Kids classic crewneck geometry
-Measured from the blank templates (inclusive pixel coordinates). Front and back are centered on each other.
+### Pixel shape and scale
+| Products | Pixel width : height | Scale |
+|---|---|---|
+| All sweaters, hoodie, T-shirt, vest, cardigans, beanie, pet sweater | 1:1 | 30 px is about 4 cm |
+| Blanket, pillowcase, tote bag, **zipped bomber jacket** | 0.8:1 | 31 px across or 25 px down is 5 cm |
 
-| Size | Front x, y | Back x, y | Right sleeve x, y | Left sleeve x | Neck cutout x, y | Armpit above hem |
-|---|---|---|---|---|---|---|
-| 4-5 | 314-586, 173-479 | 320-580, 572-869 | 84-283, 248-523 | 617-816 | 379-521, 173-224 | 156 |
-| 6-7 | 302-598, 191-534 | 308-592, 619-954 | 60-271, 265-578 | 629-840 | 379-521, 191-242 | 182 |
-| 8-9 | 315-635, 201-582 | 321-629, 679-1052 | 61-284, 275-624 | 666-889 | 404-546, 201-252 | 212 |
-| 9-10 | 328-672, 222-629 | 334-666, 730-1129 | 62-297, 306-673 | 703-938 | 426-574, 222-312 | 221 |
-| 11-12 | 366-734, 232-657 | 372-728, 760-1177 | 85-335, 314-693 | 765-1015 | 476-624, 232-326 | 231 |
-| 13-14 | 385-765, 224-667 | 388-762, 791-1226 | 90-354, 312-721 | 796-1060 | 499-651, 224-318 | 243 |
+- The bomber jacket isn't in Knitwise's list of narrow products, but its template says 0.8 and its finished sizes agree.
+- On 0.8:1 products, make art 1.24 times as wide in pixels, before converting it to yarn colors. Preview with the
+  width scaled to 80%.
+- Finished sweaters are up to 7% narrower than the scale suggests. Each product guide gives its own figure.
 
-- Draw each panel from an origin at the middle of its hem or cuff edge, with y going up. The armpit is the same
-  height above the hem on front and back, so art placed at equal heights meets at the side seams.
-- Wrapping a scene: the front's LEFT edge (wearer's right side) joins the back's RIGHT edge, and vice versa.
-  Match heights and stripe widths there, and expect a small shift from sewing.
-- Each sleeve folds lengthwise†. On the right sleeve, the half that shows from the front is the RIGHT half of the
-  canvas piece; on the left sleeve it is the LEFT half. Keep sleeve motifs within one half, or repeat them.
+## Product guides
+
+| Product | Sleeve type | Main thing to know |
+|---|---|---|
+| [Unisex crewneck, classic](templates/unisex-crewneck-classic-fit-sweater/README.md) | Set-in | Armholes narrow the chest |
+| [Unisex crewneck, relaxed](templates/unisex-crewneck-relaxed-fit-sweater/README.md) | Drop shoulder | Large plain front, good for full scenes |
+| [Unisex plus size crewneck](templates/unisex-plus-size-crewneck-sweater/README.md) | Drop shoulder | Wide body, short sleeves |
+| [Women's straight bottom](templates/womens-straight-bottom-sweater/README.md) | Drop shoulder | No ribbing, trim is only a thin edge |
+| [Unisex V-neck](templates/unisex-v-neck-classic-fit-sweater/README.md) | Set-in | Centered art starts below the V |
+| [Unisex turtleneck](templates/unisex-turtle-neck-sweater/README.md) | Set-in | The collar is a big block of the trim color |
+| [Unisex quarter zip](templates/unisex-quarter-zip-sweater/README.md) | Set-in | Centered art starts below the zip |
+| [Unisex hoodie](templates/unisex-hoodie/README.md) | Set-in, shallow | Art centered on the hood piece is cut in half |
+| [Unisex cardigan](templates/unisex-cardigan/README.md) | Set-in | Front is split by button bands |
+| [Unisex plus size cardigan](templates/unisex-plus-size-cardigan/README.md) | Set-in | Split front, short sleeves |
+| [Unisex zipped bomber jacket](templates/unisex-zipped-bomber-jacket/README.md) | Set-in, shallow | Narrow pixels, split front, pockets to match |
+| [Unisex T-shirt](templates/unisex-t-shirt/README.md) | Set-in, short | Very little trim, small sleeves |
+| [Unisex V-neck vest](templates/unisex-v-neck-vest/README.md) | None | Deep V, front and back side by side |
+| [Kids crewneck, classic](templates/kids-crewneck-sweater-classic/README.md) | Set-in | Small panels, one bold subject |
+| [Kids crewneck, relaxed](templates/kids-crewneck-sweater-relaxed-fit/README.md) | Drop shoulder | Easiest kids shape to fill |
+| [Beanie](templates/beanie/README.md) | - | The folded cuff hides the lowest 45 rows of art |
+| [Pet sweater](templates/pet-sweater/README.md) | - | The back piece is what people see |
+| [Blanket](templates/blanket/README.md) | - | One flat panel, narrow pixels |
+| [Pillowcase](templates/pillowcase/README.md) | - | Back half is drawn upside down, narrow pixels |
+| [Tote bag](templates/tote-bag/README.md) | - | Lower half is drawn upside down, narrow pixels |
+
+## Rules for all garments
+
+- **Work from the underarm row.** Each guide lists it for front and back. Art placed the same distance from it meets at
+  the side seams.
+- **Wrapping a scene:** the front's LEFT edge (wearer's right side) joins the back's RIGHT edge, and vice versa. Match
+  heights and stripe widths there, and expect a small shift from sewing.
+- **Sleeves fold lengthwise.** The half nearest the front panel on the canvas shows from the front.
+- **Stripes onto sleeves:** below the underarm, use the same canvas row on the front and the sleeves. Above it, set-in
+  sleeves need the row pairs in each guide, and drop shoulders have almost no sleeve there.
+- **Keep the main subject in the "best area" box.** It is clear of the neck, the armholes and the curve of the body.
+- **Split fronts** (cardigans, bomber): nothing can be centered, and each half should look finished by itself.
+
+### Changing size
+- Start with the largest size you need. Never scale finished art: move it, crop it, or redraw it.
+- Center on the panel, not the canvas. Panel positions shift between sizes, so look them up every time.
+- Line art up by the underarm row and the panel center, then extend backgrounds to the new edges.
+- Compare sizes by the best area box. If it changes by more than about 15%, redraw the main subject for that size.
+- Some sizes share the same panels: unisex classic 2XS, XS and S match kids classic 9-10, 11-12 and 13-14.
+
+### How these guides were tested
+- Every size of every product (127 files) was measured. The pixel scale was checked against Knitwise's finished sizes.
+- On all 113 garment files, a test scene drawn with these rules was checked pixel by pixel. Every best area box sat fully
+  inside the fabric. At the side seams, colors differed on at most 3% of rows.
+- Hood, pockets, zip, cardigan opening, beanie, pillowcase, tote and pet pieces were tested with marked artwork and
+  assembled previews.
+- Not tested: Knitwise's Format Checker, its 3D preview, or a knitted item.
 
 ## Design advice
 - Prefer dark base colors: light bases let other yarns show through and distort more.
+- The colors on screen and in yarn differ. Pick combinations that are clearly different in lightness, not only in hue.
 - Choose high-contrast colors; yarn contrast is lower than on screen. Known bad combinations:
   Bleach + Taupe + Bone, Bleach on Powder, Burgundy + Soil.
 - Use trim as a contrasting accent.
