@@ -6,6 +6,7 @@
 !/.gitignore
 !/*.md
 !/templates/
+!/images/
 
 # Never share, even inside an allowed folder
 /CLAUDE.local.md

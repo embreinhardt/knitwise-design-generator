@@ -66,8 +66,16 @@ out from the templates or photos, not stated by Knitwise. The tutorial videos we
 
 - **Work from the underarm row.** Each guide lists it for front and back. Art placed the same distance from it meets at
   the side seams.
-- **Wrapping a scene:** the front's LEFT edge (wearer's right side) joins the back's RIGHT edge, and vice versa. Match
-  heights and stripe widths there, and expect a small shift from sewing.
+- **The sides must line up at the seams.** The design has to carry on from front to back with no visible break, even
+  when the two sides show different pictures.
+  - The front's LEFT edge (wearer's right side) joins the back's RIGHT edge, and vice versa. Check both seams.
+  - Below the underarm, the two edges need the same colors at the same distance from the underarm row: background
+    changes, horizons, hills, waterlines, stripes and dithering.
+  - Sloping lines should meet at the same height and keep their direction. Repeating patterns should carry on in step.
+  - A motif that reaches a side edge must continue on the other panel. Otherwise keep it clear of the seam.
+  - If front and back need different backgrounds, blend one into the other before the edge, so the seam itself matches.
+  - Each sleeve's two long edges are also sewn together, so match them the same way.
+  - Expect a small shift from sewing. Avoid fine detail that only works if the seam is perfect.
 - **Sleeves fold lengthwise.** The half nearest the front panel on the canvas shows from the front.
 - **Stripes onto sleeves:** below the underarm, use the same canvas row on the front and the sleeves. Above it, set-in
   sleeves need the row pairs in each guide, and drop shoulders have almost no sleeve there.
@@ -127,6 +135,8 @@ Our own lessons from making concepts (last updated 2026-12-16), judged from rend
   skirt over the hips. Upside down, lengthen the arms past the head.
 - A glacier needs a wide snowfield between the peaks as its source, flow lines that follow its bends, and a broken
   ice front at the water. A snowfield drawn as an outlined blob looks like a cloud; tuck it behind the peaks.
+- Where a glacier or ice cliff ends, step it down to the water with ledges and broken ice at its foot. A straight vertical
+  edge looks cut off with a knife.
 - Four circles joined by an X read as crossbones. Draw methane as an upright molecule with C and H letters.
 - Lettering under about 18 px tall needs a wide, heavy font (Arial Black). Condensed fonts like Impact clog at that size.
 

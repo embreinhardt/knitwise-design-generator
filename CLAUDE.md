@@ -52,6 +52,9 @@ link in `designs/<design-name>/README.md`, and give the link in the final reply.
 
 - Check every BMP against its blank template: same dimensions, factory pixels unchanged, one trim color,
   at most 4 yarns, all exact palette values, 8-bit with no RLE.
+- Check that the sides line up, following "The sides must line up at the seams" in `knitwise-template-guide.md`. Compare
+  the colors along both side seams row by row, measured from the underarm rows, and along each sleeve's own seam. Then
+  look at the front and back edges placed next to each other. Fix any break in the design.
 - Look at the rendered front and back of every concept, at full size as well as in a contact sheet. Fix cropped or
   hidden motifs, colors that merge, and anything that could be mistaken for something else.
 - For split fronts, pockets, hoods, folded cuffs and upside-down halves, check the special steps in the product guide.
