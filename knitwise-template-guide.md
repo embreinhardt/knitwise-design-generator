@@ -109,7 +109,7 @@ out from the templates or photos, not stated by Knitwise. The tutorial videos we
 - Avoid source images with many distinct colors.
 
 ## What makes a design work
-Our own lessons from making concepts (last updated 2026-12-16), judged from rendered previews and not yet from knitted sweaters.
+Our own lessons from making concepts (last updated 2026-12-17), judged from rendered previews and not yet from knitted sweaters.
 
 **Idea**
 - Give front and back a relationship: one scene that wraps, a shape that echoes (glacier bend and ski track),
@@ -121,6 +121,8 @@ Our own lessons from making concepts (last updated 2026-12-16), judged from rend
 - The armholes cut deep into the upper body. Keep suns, peaks and faces well inside them, and keep important art
   below the collar.
 - Characters can crop at the side edge, especially rotated ones with skis or poles. Shrink or recenter them.
+- Small motifs between a large subject and the side seam mostly end up under the arms. Use a few, and don't count on them
+  being seen from the front. Keep them off the shoulder edge, where they look cut in half.
 - Keep sleeves simpler than the body: a cuff scene or stripes that repeat its motifs, with scattered dots above.
 - Beanies: the six crown points can hold one idea seen from above, such as a snowflake arm or a ridge in each point. Preview
   the hat from the top as well as the front and back. Keep side characters within 70 px of the front center, or they
@@ -143,6 +145,18 @@ Our own lessons from making concepts (last updated 2026-12-16), judged from rend
   edge looks cut off with a knife.
 - Four circles joined by an X read as crossbones. Draw methane as an upright molecule with C and H letters.
 - Lettering under about 18 px tall needs a wide, heavy font (Arial Black). Condensed fonts like Impact clog at that size.
+
+**Photos**
+- Cut the subject out and put it on one plain dark yarn. On a Mac, Vision's subject mask does this cleanly, fur included.
+- Make the dark-to-light scale from the color channel that best splits the subject, not plain gray. For orange, cream and
+  white fur that is mostly the blue channel. Sharpen before dithering, and let each yarn cover a flat area of its own.
+- Hide the cropped bottom of a photo behind something drawn, such as a leaf pile, that also runs around the hem.
+- Give a small colored feature, such as a tongue, its own mask. Dithering by lightness alone loses it.
+- Keep a portrait to about 90% of the best area box's width. One that filled the box looked fine laid flat, but in 3D the
+  ears and cheeks reached the curve of the body.
+- If part of the subject would hit a side seam, narrow only those rows. Squeezing the whole side flattened an ear.
+- A back view drawn as fur needs soft changes between head, neck and body. Hard edges looked like a stiff collar, and
+  pointed ears with a spiky crown looked like a fox.
 
 **Color**
 - Usually: one dark base, one light, one mid-tone for shading, and one bright accent shared by the subject and the trim.
