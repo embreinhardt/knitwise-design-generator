@@ -2,8 +2,7 @@
 
 Design a custom knitted sweater by describing it to an AI.
 
-| ![Front of a blue kids sweater with a glacier, a mountain, a sun and two penguins](images/3d-preview-front.png) | ![Back of the same sweater, with a skier jumping a gap in the ice above a penguin](images/3d-preview-back.png) |
-|---|---|
+![Describe a sweater, get a design ready to knit. 1: You ask for a glacier on the front and a skier on the back, kids size 8-9. 2: Claude draws it, where 1 pixel is 1 stitch. 3: You refine it, asking for only one sun and ice that slopes down more gently. 4: Preview and order it.](images/cover.png)
 
 [Knitwise](https://knitwise.com) knits custom sweaters, blankets and accessories from an image file you upload.
 This project is not affiliated with Knitwise.
