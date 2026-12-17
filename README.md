@@ -99,6 +99,25 @@ nothing to install, and your file stays on your computer.
 - **Save new BMP:** saves a copy with `-recolored` in its name. Your original doesn't change.
 - **Copy changes for Claude:** paste this to Claude so later versions of the design keep your colors.
 
+## See it as a knitted sweater
+
+Double-click `tools/visualizer.html` and open any BMP. It sews the pieces together into a 3D garment and draws every stitch.
+Your file stays on your computer.
+
+![The knit visualizer, with a sweater in 3D and close-ups of the stitches on the outside and the inside](images/visualizer.png)
+
+- **Turn and zoom:** drag to turn it, scroll to zoom, and double-click a spot to see its stitches.
+- **Close-ups:** the two small pictures show the outside and the inside of the knitting under your pointer, with its position
+  in the file. Click to keep them on one spot.
+- **Seams:** shows where the pieces are sewn together, so you can check that the design lines up.
+- **Flat pieces:** lays the pieces out as they are in the file.
+- **Body form:** shows the body shape the garment is fitted on.
+
+You can also open a file from the command line: `python3 tools/visualize.py <file.bmp>`.
+
+It works for all 20 products. The body shape, the folds and the pattern on the inside are estimates, so use Knitwise's own 3D
+preview for the final check.
+
 ## What's in here
 
 | File or folder | What it is |
@@ -107,7 +126,7 @@ nothing to install, and your file stays on your computer.
 | `knitwise-template-guide.md` | Template rules, design lessons and all 36 yarn colors, with links to every product guide. Also useful if you design by hand. |
 | `styles.md` | Examples of eight sweater styles, to help you choose |
 | `images/` | Pictures used in this README and in `styles.md` |
-| `tools/` | The color swapper, a checker for knitting files, and the script that makes the swapper's template data |
+| `tools/` | The color swapper, the 3D visualizer, a checker for knitting files, and the script that makes their template data |
 | `templates/` | One folder for each of the 20 products, with blank templates (BMP and PSD), a design guide and a labeled map |
 
 ## Good to know

@@ -12,7 +12,8 @@ one short round, and skip anything the request already answers. Always cover the
 
 - **Style:** offer the standard ones: Christmas sweater, graphic, photo, subtle, fair isle, modern, retro, full scene, or a
   mix. Always include a "Custom" option where they describe a different style in their own words. Link to the [pictures of each style](https://github.com/embreinhardt/knitwise-design-generator/blob/main/styles.md)
-  (`styles.md`) so they can compare. For a photo, ask for the image file.
+  (`styles.md`) so they can compare. For a photo, ask for the image file, and for one from behind if the back should show the
+  same person or animal.
 - **The design:** what must be in it, the mood (such as funny, classic or bold), and anything to avoid.
 - **Colors:** favorite colors, colors to avoid, and whether it should match something. Offer a few palettes from the yarn
   list as examples.
@@ -70,7 +71,8 @@ link in `designs/<design-name>/README.md`, and give the link in the final reply.
 ## Changing colors by hand
 
 `tools/color-swapper.html` lets people swap a design's yarns and trim color themselves. It opens in a browser with a
-double-click. Mention it when you deliver concepts or someone wants to try out colors.
+double-click, or from the **Edit colors** button in the 3D view (`tools/visualizer.html`), which brings the open file along.
+Mention it when you deliver concepts or someone wants to try out colors.
 
 - It saves a new BMP and doesn't change the design's source or previews. When someone pastes its "changes for Claude" note or
   gives you a recolored BMP, make the same changes in the design's `src/`, rebuild, and update the review artifact.
@@ -87,5 +89,9 @@ double-click. Mention it when you deliver concepts or someone wants to try out c
   look at the front and back edges placed next to each other. Fix any break in the design.
 - Look at the rendered front and back of every concept, at full size as well as in a contact sheet. Fix cropped or
   hidden motifs, colors that merge, and anything that could be mistaken for something else.
+- Look at every concept in 3D before making the review artifact: `python3 tools/visualize.py --shots <scratch-folder> <files>`
+  saves front, back, side and close-up pictures (needs Playwright). Without `--shots` it opens the 3D view in the browser.
+  Check that the main subject doesn't curve out of sight at the sides, and that nothing is cut off at a shoulder or hidden
+  under an arm. The body shape is an estimate, so don't use it to judge fit.
 - For split fronts, pockets, hoods, folded cuffs and upside-down halves, check the special steps in the product guide.
 - Say that files still need Knitwise's Format Checker, unless it has been run.

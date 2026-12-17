@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Knit visualizer</title>
+<style>
+*{box-sizing:border-box;min-width:0}body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#fff;color:#1d2640;font:16px/1.45 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,label:focus-within{outline:3px solid #cd5e38;outline-offset:2px}[hidden]{display:none!important}
+header{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:14px 20px;background:#1d2640;color:#fff}h1{font-size:22px;margin:0 auto 0 0}
+.btn{border:1px solid #1d264055;background:#fff;color:#1d2640;border-radius:8px;padding:8px 14px;font-weight:600;display:inline-block;cursor:pointer}.btn:hover{background:#e8eef5}.btn[aria-pressed=true]{background:#1d2640;color:#fff;border-color:#1d2640}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+#start{margin:8vh auto;width:min(560px,92vw);padding:52px 28px;text-align:center;border:3px dashed #566e99;border-radius:18px;background:#eef3f9}#start h2{margin:0 0 8px;font-size:26px}#start p{margin:0 0 20px}.over #start,.over #stage{outline:4px solid #dda032;outline-offset:-4px}
+#start .main{background:#1d2640;color:#fff}#err{background:#fbe3d9;border-radius:10px;padding:10px 12px;margin:18px 0 0!important}
+#stage{flex:1;min-height:0;position:relative;background:#cdd6dd;overflow:hidden}#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#cv:active{cursor:grabbing}#stage>:not(#cv){position:absolute}
+#info{left:16px;top:16px;max-width:calc(100% - 300px);pointer-events:none;background:#ffffffd9;border-radius:12px;padding:10px 14px}#info b{font-size:18px;overflow-wrap:anywhere}#yarns{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:15px}#yarns span{display:flex;gap:6px;align-items:center}#yarns i{width:18px;height:18px;border-radius:50%;border:1px solid #0004}
+#lens{right:16px;top:16px;width:240px;display:grid;gap:10px}#lens figure{margin:0}#lens div{height:196px;border:3px solid #fff;border-radius:12px}#lens figcaption{background:#fff;border-radius:8px;padding:3px 10px;margin-top:5px;font-size:14px;line-height:1.35}
+#bar{left:16px;right:16px;bottom:16px;display:flex;flex-wrap:wrap;gap:8px 18px;pointer-events:none}#bar div{display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto}#bar .btn{padding:7px 12px;font-size:15px}
+#busy{inset:0;display:grid;place-content:center;gap:12px;background:#cdd6dde8;font-size:18px;text-align:center}#busy i{display:block;width:260px;height:8px;border-radius:4px;background:#fff;overflow:hidden}#busy i::before{content:"";display:block;height:100%;width:var(--p,0);background:#1d2640}
+@media(max-width:820px){header{padding:10px 14px}h1{font-size:19px}.btn{padding:6px 10px;font-size:14px}#info{left:12px;top:10px;max-width:calc(100% - 150px)}#info b{font-size:15px}#yarns{font-size:13px}#lens{width:118px;right:10px;top:10px}#lens div{height:100px}#lens figcaption{font-size:12px;padding:2px 7px}#bar{left:8px;right:8px;bottom:8px}#bar .btn{padding:6px 9px;font-size:13px}}
+</style></head><body>
+<header><h1>Knit visualizer</h1><label class="btn" for="file">Open a BMP</label><input type="file" id="file" accept=".bmp,image/bmp"><button class="btn" id="edit" hidden>Edit colors</button><button class="btn" id="save" hidden>Save picture</button></header>
+<div id="start"><h2>Open a knitting file</h2><p>Choose a BMP from your <b>designs</b> folder, or drop one anywhere on this page. Nothing is uploaded: the file stays on your computer.</p><label class="btn main" for="file">Choose a file</label><p id="err" role="alert" hidden></p></div>
+<main id="stage" hidden><canvas id="cv" aria-label="3D view of the knitted design. Drag to turn it, scroll to zoom."></canvas>
+<div id="info"><b id="name"></b><div id="kind"></div><div id="yarns"></div></div>
+<div id="lens"><figure><div id="out"></div><figcaption id="spot">Outside</figcaption></figure><figure><div id="in"></div><figcaption>Inside</figcaption></figure></div>
+<div id="bar"><div id="views"></div><div id="tools"></div></div>
+<div id="busy" role="status" hidden><span>Sewing the pieces together</span><i></i></div></main>
+<script src="template-data.js"></script>
+<script src="visualizer-shape.js"></script>
+<script>/*EMBED*/</script>
+<script>
+{
+const $ = id => document.getElementById(id), cv = $('cv'), { PI, sin, cos, max, min, hypot, round, floor, abs, tan } = Math, clamp = (x, a, b) => max(a, min(b, x));
+const gl = cv.getContext('webgl2', { antialias: true }), FOV = .5, BG = [205, 214, 221];
+
+// ---------- Shaders ----------
+const VS = `#version 300 es
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aUV; layout(location=3) in vec3 aX; // aX: seam, shade, material
+uniform mat4 uVP, uLight; uniform float uFlat; uniform vec4 uFile; // uFile: center x y, cm per pixel x y
+out vec3 vP, vN, vL; out vec2 vUV; out vec3 vX;
+void main() { vec3 f = vec3((aUV.x - uFile.x) * uFile.z, (uFile.y - aUV.y) * uFile.w, 0.); vP = mix(aP, f, uFlat); vN = mix(aN, vec3(0, 0, 1), uFlat); vUV = aUV; vX = vec3(aX.x, mix(aX.y, 1., uFlat), aX.z);
+  vec4 l = uLight * vec4(vP + vN * .35, 1); vL = l.xyz * .5 + .5; gl_Position = uVP * vec4(vP, 1); }`;
+const HEAD = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2DShadow; in vec3 vP, vN, vL; in vec2 vUV; in vec3 vX; uniform sampler2D uCol, uMeta; uniform float uFlat; uniform vec2 uSize;
+int meta(vec2 c) { return int(texelFetch(uMeta, ivec2(clamp(c, vec2(0), uSize - 1.)), 0).r * 255. + .5); }`;
+const FS = HEAD + `
+uniform vec3 uEye, uSun, uYarn[4], uBg; uniform int uYarns; uniform float uSeams, uShadow, uLens; uniform sampler2DShadow uMap; out vec4 o;
+float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
+vec3 yarnAt(vec2 c) { return texelFetch(uCol, ivec2(clamp(c, vec2(0), uSize - 1.)), 0).rgb; }
+// The side that faces in. The yarns take turns on alternate needles (birdseye backing), which gives jacquard its speckled inside.
+vec3 inside(vec2 c) { int n = max(uYarns, 1); float a = mod(c.x, 2.), k = n == 1 ? 0. : n == 2 ? mod(c.x + c.y, 2.) : n == 3 ? mod(a + 2. * c.y, 3.) : mod(c.x + floor(c.y / 2.), 2.) + 2. * mod(c.y, 2.); return uYarn[int(k + .5)]; }
+// Height of a knit stitch at p, in stitches with y down. Each loop is a V of two legs that tucks under the loop above it. Returns height and which row it belongs to.
+vec3 knit(vec2 p) {
+  vec2 c = floor(p), f = p - c; f.y = 1. - f.y; float sx = f.x - .5; vec3 b = vec3(-.35, c.y, 0.);
+  for (int k = -1; k <= 1; k++) {
+    float y = f.y + float(k), row = c.y + float(k), wob = (hash(vec2(c.x, row)) - .5) * .05; vec2 d = vec2(abs(sx) - .245 + wob, y - .5), u = vec2(.2873, .9578); float t = dot(d, u), s = dot(d, vec2(u.y, -u.x)), h = 1. - (t * t) / .70 - (s * s) / .062;
+    if (h > 0.) { float ply = sin((t * 2.6 + s * 3.2) * 6.2832), z = .52 * sqrt(h) - .24 * t + .035 * ply; if (z > b.x) b = vec3(z, row, ply); }
+  }
+  return b;
+}
+// The reverse of a knit stitch: rows of wide bumps, with the bumps of the next row nestled between them.
+vec3 purl(vec2 p) {
+  vec2 c = floor(p), f = p - c; vec3 b = vec3(-.3, c.y, 0.);
+  for (int k = -1; k <= 1; k++) for (int i = -1; i <= 1; i++) {
+    vec2 d = f - vec2(float(i) + .5, float(k) + .42); d.y -= .55 * d.x * d.x - .05; float h = 1. - d.x * d.x / .36 - d.y * d.y / .052; if (h > 0.) { float ply = sin((d.x * 1.8 + d.y * 2.4) * 6.2832), z = .50 * sqrt(h) + .03 * ply; if (z > b.x) b = vec3(z, c.y + float(k), ply); }
+    d = f - vec2(float(i), float(k) + .86); d.y += .55 * d.x * d.x - .04; h = 1. - d.x * d.x / .20 - d.y * d.y / .040; if (h > 0.) { float ply = sin((d.x * 1.8 - d.y * 2.4) * 6.2832), z = .34 * sqrt(h) + .03 * ply; if (z > b.x) b = vec3(z, c.y + float(k), ply); }
+  }
+  return b;
+}
+const float E = .04;
+vec4 slope(vec2 p, bool pu, out vec3 hit) { hit = pu ? purl(p) : knit(p); float x = (pu ? purl(p + vec2(E, 0)) : knit(p + vec2(E, 0))).x, y = (pu ? purl(p + vec2(0, E)) : knit(p + vec2(0, E))).x; return vec4((x - hit.x) / E, (y - hit.x) / E, hit.x, hit.z); }
+float lit() { if (uShadow < .5 || any(greaterThan(abs(vL - .5), vec3(.5)))) return 1.; float s = 0., q = 1.3 / 2048.; for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) s += texture(uMap, vec3(vL.xy + vec2(i, j) * q, vL.z - .0015)); return s / 9.; }
+void main() {
+  int mat = int(vX.z + .5); if (mat > 0 && uFlat > .5) discard;
+  vec3 V = normalize(uEye - vP), N = normalize(vN); bool front = gl_FrontFacing; if (!front) N = -N; if (dot(N, V) < -.3) N = normalize(N + V * .5);
+  vec3 col; float ao = vX.y, sheen = .10, gloss = 0.;
+  vec2 gx = dFdx(vUV), gy = dFdy(vUV); float px = max(length(gx), length(gy)); // stitches per screen pixel
+  if (mat == 0) {
+    vec3 dx = dFdx(vP), dy = dFdy(vP); float det = gx.x * gy.y - gx.y * gy.x; vec3 T = (dx * gy.y - dy * gx.y) * sign(det), B = (dy * gx.x - dx * gy.x) * sign(det); T = normalize(T + 1e-9); B = normalize(B + 1e-9);
+    vec2 cell = floor(vUV); int m = meta(cell); if (m == 0) { if (uFlat > .5) discard; col = vec3(.02); }
+    else {
+      float near = 1. - smoothstep(.22, .48, px), rib = m == 2 ? 1. - smoothstep(.9, 2.4, px) : 0.; bool back = !front && m == 1 && vX.z < .2, sunk = m == 2 && (mod(cell.x, 4.) > 1.5) == front;
+      vec3 far = back ? vec3(0) : texture(uCol, vUV / uSize).rgb; if (back) { for (int i = 0; i < max(uYarns, 1); i++) far += uYarn[i] / float(max(uYarns, 1)); far = mix(far, inside(cell), .85 * (1. - smoothstep(.45, 1.1, px))); }
+      far *= .93; vec2 g = vec2(0); col = far;
+      if (near > 0.) {
+        vec3 hit; vec4 s = slope(vUV, back || sunk, hit); vec2 w = vec2(cell.x, hit.y); vec3 y = back ? inside(w) : yarnAt(meta(w) == 0 ? cell : w); float gap = smoothstep(-.12, .12, s.z);
+        y *= .93 + .10 * noise(w * 7.3) + .07 * s.w * .5; y *= .94 + .12 * noise(vUV * vec2(13., 9.)); y *= mix(.62, 1.06, smoothstep(-.05, .55, s.z));
+        vec3 behind = (m == 1 ? mix(inside(w), y, back ? 0. : .45) : y) * .30; // other yarns peek through between loops
+        col = mix(far, mix(behind, y, gap), near); g = clamp(s.xy, -1.6, 1.6) * near * .62;
+      }
+      if (rib > 0.) { float a = (vUV.x - 1.) * 1.5708; g.x += -sin(a) * .55 * rib * (front ? 1. : -1.); col *= mix(1., .80 + .20 * smoothstep(-.6, .5, cos(a) * (front ? 1. : -1.)), rib); }
+      N = normalize(N - T * g.x - B * g.y);
+    }
+    float e = uSeams * (1. - smoothstep(.10, .22, vX.x)); if (!front && vX.z < .2) ao *= .62 + .38 * uFlat;
+    if (e > 0.) { o = vec4(mix(col, vec3(1., .16, .02), 0.), 1); col = mix(col, vec3(1., .12, .02), e * .92); }
+  } else if (mat == 1) { float x = abs(vUV.x), t = fract(vUV.y / .42 + (vUV.x > 0. ? .5 : 0.)); if (x < .24) { col = vec3(.55) * (t < .5 ? 1. : .22); gloss = .6; } else col = vec3(.018); }
+  else if (mat == 2) { vec3 c = texelFetch(uCol, ivec2(vUV), 0).rgb; col = mix(c, vec3(.16, .12, .09), .72); gloss = .5; }
+  else { col = vec3(.60, .56, .50); sheen = .04; }
+  float nl = dot(N, uSun), wrap = max(0., (nl + .22) / 1.22), sh = mix(.0, 1., lit()); vec3 sky = mix(vec3(.80, .78, .77), vec3(1.0, 1.02, 1.05), N.y * .5 + .5);
+  vec3 c = col * (sky * .44 * ao + vec3(1.0, .985, .96) * .74 * wrap * sh * mix(1., ao, .35)); float rim = pow(1. - max(dot(N, V), 0.), 3.); c += (col * .6 + .04) * rim * sheen * 3. * ao;
+  if (gloss > 0.) c += gloss * pow(max(dot(N, normalize(uSun + V)), 0.), 40.) * sh;
+  o = vec4(pow(clamp(c, 0., 1.), vec3(1. / 2.2)), 1);
+}`;
+const PICK = HEAD + `out vec4 o; void main() { int m = int(vX.z + .5); if (m > 0 && uFlat > .5) discard; ivec2 c = ivec2(clamp(vUV, vec2(0), uSize - 1.)); if (m > 0 || meta(vec2(c)) == 0) { o = vec4(0); return; } o = vec4(c.x & 255, c.y & 255, (c.x >> 8) | (c.y >> 8) << 4, gl_FrontFacing ? 255 : 128) / 255.; }`;
+const DEPTH = HEAD + `out vec4 o; void main() { o = vec4(1); }`;
+function program(vs, fs) {
+  const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const k = gl.createShader(t); gl.shaderSource(k, s); gl.compileShader(k); if (!gl.getShaderParameter(k, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(k)); gl.attachShader(p, k); }
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p)); const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[a] = gl.getUniformLocation(p, a); } return { p, u };
+}
+let main, pick, depth, shadow, pickBuf, quad;
+function setup() {
+  main = program(VS, FS); pick = program(VS, PICK); depth = program(VS, DEPTH); gl.enable(gl.DEPTH_TEST);
+  const t = gl.createTexture(), f = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, 2048, 2048); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.NONE]); shadow = { t, f };
+  const c = gl.createTexture(), d = gl.createRenderbuffer(), g = gl.createFramebuffer(); pickBuf = { c, d, f: g, w: 0, h: 0 }; gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+}
+function upload({ v, i }) {
+  const a = gl.createVertexArray(), b = gl.createBuffer(), e = gl.createBuffer(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, i, gl.STATIC_DRAW);
+  [[3, 0], [3, 12], [2, 24], [3, 32]].forEach(([n, o], k) => { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, gl.FLOAT, false, 44, o); }); gl.bindVertexArray(null); return { a, b, e, n: i.length };
+}
+const free = m => { if (m) { gl.deleteVertexArray(m.a); gl.deleteBuffer(m.b); gl.deleteBuffer(m.e); } };
+const lin = v => Math.pow(v / 255, 2.2);
+function textures(D) { // spreads edge colors outward a little, so nothing green shows at a seam
+  const { w, h } = D, px = D.px.slice(), me = D.meta.slice(); let fresh = []; for (let i = 0; i < px.length; i++) if (px[i]) { const x = i % w, y = i / w | 0; if (x && !px[i - 1] || x < w - 1 && !px[i + 1] || y && !px[i - w] || y < h - 1 && !px[i + w]) fresh.push(i); }
+  for (let k = 0; k < 6; k++) { const n = []; for (const i of fresh) { const x = i % w, y = i / w | 0; for (const j of [x && i - 1, x < w - 1 && i + 1, y && i - w, y < h - 1 && i + w]) if (j && !px[j]) { px[j] = px[i]; me[j] = me[i]; n.push(j); } } fresh = n; }
+  const o = new Uint8Array(w * h * 4), big = D.colors.reduce((a, b) => b.art > a.art ? b : a).rgb; for (let i = 0; i < px.length; i++) { const c = px[i] ? D.colors[px[i] - 1].rgb : big; o[i * 4] = c[0]; o[i * 4 + 1] = c[1]; o[i * 4 + 2] = c[2]; o[i * 4 + 3] = 255; }
+  const tex = (unit, fmt, f, data, mip) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, fmt, w, h, 0, f, gl.UNSIGNED_BYTE, data); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, mip ? gl.LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    if (mip) { gl.generateMipmap(gl.TEXTURE_2D); const x = gl.getExtension('EXT_texture_filter_anisotropic'); if (x) gl.texParameteri(gl.TEXTURE_2D, x.TEXTURE_MAX_ANISOTROPY_EXT, 8); } return t; };
+  return [tex(0, gl.SRGB8_ALPHA8, gl.RGBA, o, true), tex(1, gl.R8, gl.RED, me, false)];
+}
+
+// ---------- Camera ----------
+const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], norm = a => { const l = hypot(...a); return a.map(x => x / l); };
+const persp = (f, a, n, r) => { const t = 1 / tan(f / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (r + n) / (n - r), -1, 0, 0, 2 * r * n / (n - r), 0]; }, ortho = (x, y, n, f) => [1 / x, 0, 0, 0, 0, 1 / y, 0, 0, 0, 0, -2 / (f - n), 0, 0, 0, -(f + n) / (f - n), 1];
+const basis = (yaw, pitch) => { const z = [sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)], x = [cos(yaw), 0, -sin(yaw)]; return { x, z, y: [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]] }; };
+const view = (b, e) => [b.x[0], b.y[0], b.z[0], 0, b.x[1], b.y[1], b.z[1], 0, b.x[2], b.y[2], b.z[2], 0, -dot(b.x, e), -dot(b.y, e), -dot(b.z, e), 1];
+let D = null, S = null, body = null, form = null, tex = [], cam = { yaw: 0, pitch: 0, dist: 150, t: [0, 0, 0] }, goal = null, flat = 0, flatTo = 0, on = { spin: false, seams: false, form: false }, folded = true, spot = null, pinned = false, dirty = true, pickDirty = true, token = 0, fileBox;
+const along = (p, v, k) => p.map((x, i) => x + v[i] * k), eye = () => along(cam.t, basis(cam.yaw, cam.pitch).z, cam.dist);
+const fit = (w, h) => { const a = cv.clientWidth / cv.clientHeight, t = tan(FOV / 2), small = cv.clientWidth < 820, hf = small ? .70 : .76, wf = small ? .9 : max(.5, 1 - 520 / cv.clientWidth); return max(h / 2 / t / hf, w / 2 / t / a / wf); };
+function home(yaw, pitch) { if (flatTo) return { yaw: 0, pitch: 0, t: [0, 0, 0], dist: fit(fileBox[0], fileBox[1]) }; const s = S.hi.map((h, i) => h - S.lo[i]), c = S.hi.map((h, i) => (h + S.lo[i]) / 2), w = abs(cos(yaw)) * s[0] + abs(sin(yaw)) * s[2], d = abs(sin(yaw)) * s[0] + abs(cos(yaw)) * s[2]; return { yaw, pitch, t: c, dist: fit(w, s[1] * cos(pitch) + d * abs(sin(pitch))) + d * .3 }; }
+function go(g, jump) { while (g.yaw - cam.yaw > PI) g.yaw -= 2 * PI; while (g.yaw - cam.yaw < -PI) g.yaw += 2 * PI; if (jump || matchMedia('(prefers-reduced-motion:reduce)').matches) { cam = { ...g }; goal = null; } else goal = g; dirty = true; }
+
+// ---------- Drawing ----------
+function scene(P, vp, b, e, { lens = false, light, only } = {}) {
+  gl.useProgram(P.p); const u = P.u; gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform1f(u.uFlat, lens ? 1 : flat); gl.uniform4f(u.uFile, D.w / 2, D.h / 2, D.sx, D.sy); if (u.uSize) gl.uniform2f(u.uSize, D.w, D.h); if (u.uCol) gl.uniform1i(u.uCol, 0); if (u.uMeta) gl.uniform1i(u.uMeta, 1);
+  if (P === main) {
+    const sun = norm([0, 1, 2].map(i => b.x[i] * -.42 + b.y[i] * .58 + b.z[i] * .72)), y = D.colors.filter(c => c.art).slice(0, 4); gl.uniform3fv(u.uEye, e); gl.uniform3fv(u.uSun, sun); gl.uniform3fv(u.uYarn, [...y.flatMap(c => c.rgb.map(lin)), ...Array(12).fill(0)].slice(0, 12)); gl.uniform1i(u.uYarns, y.length);
+    gl.uniform1f(u.uSeams, on.seams && !lens ? 1 : 0); gl.uniform1f(u.uShadow, light && flat < .02 && !lens ? 1 : 0); gl.uniformMatrix4fv(u.uLight, false, light || vp); gl.uniform1i(u.uMap, 2); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, P === main && !only ? shadow.t : null);
+  } else gl.uniformMatrix4fv(u.uLight, false, vp);
+  if (only) { gl.bindVertexArray(only.a); gl.drawElements(gl.TRIANGLES, only.n, gl.UNSIGNED_INT, 0); } else { gl.bindVertexArray(body.a); gl.drawElements(gl.TRIANGLES, body.n, gl.UNSIGNED_INT, 0); if (form && on.form && flat < .02) { gl.bindVertexArray(form.a); gl.drawElements(gl.TRIANGLES, form.n, gl.UNSIGNED_INT, 0); } }
+  gl.bindVertexArray(null);
+}
+const eyeView = (w, h) => { const b = basis(cam.yaw, cam.pitch), e = eye(); return { b, e, vp: mul(persp(FOV, w / h, max(.5, cam.dist * .04), cam.dist + 500), view(b, e)) }; };
+function draw(insets = true) {
+  const W = cv.width, H = cv.height, { b, e, vp } = eyeView(W, H); let light = null;
+  if (flat < .02) { // shadows from a lamp up and to the left of the camera
+    const c = S.hi.map((h, i) => (h + S.lo[i]) / 2), r = hypot(...S.hi.map((h, i) => h - S.lo[i])) / 2 + 2, z = norm([0, 1, 2].map(i => b.x[i] * -.42 + b.y[i] * .58 + b.z[i] * .72)), x = norm([z[2], 0, -z[0]]), y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+    light = mul(ortho(r, r, 0, r * 2), view({ x, y, z }, along(c, z, r))); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, null); gl.bindFramebuffer(gl.FRAMEBUFFER, shadow.f); gl.viewport(0, 0, 2048, 2048); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4); scene(depth, light, b, e); gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  gl.viewport(0, 0, W, H); gl.clearColor(...BG.map(x => x / 255), 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); scene(main, vp, b, e, { light });
+  if (insets && spot) for (const [id, s] of [['out', 1], ['in', -1]]) { // the close-ups: a flat patch of stitches seen from each side
+    const r = $(id).getBoundingClientRect(), o = cv.getBoundingClientRect(), k = W / o.width, x = (r.left - o.left + 2) * k, y = (o.bottom - r.bottom + 2) * k, w = (r.width - 4) * k, h = (r.height - 4) * k; if (w < 8) continue; gl.enable(gl.SCISSOR_TEST); gl.scissor(x, y, w, h); gl.viewport(x, y, w, h); gl.clearColor(...BG.map(v => v / 290), 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const half = 13 * D.sx * (innerWidth < 820 ? .7 : 1), c = [(spot.x + .5 - D.w / 2) * D.sx, (D.h / 2 - spot.y - .5) * D.sy, 0], B = basis(s > 0 ? 0 : PI, 0), E = along(c, B.z, 30); scene(main, mul(ortho(half, half * h / w, 1, 60), view(B, E)), B, E, { lens: true, only: quad }); gl.disable(gl.SCISSOR_TEST);
+  }
+}
+function pickAt(cx, cy) {
+  const o = cv.getBoundingClientRect(), w = Math.ceil(o.width / 2), h = Math.ceil(o.height / 2), P = pickBuf;
+  if (P.w !== w || P.h !== h) { P.w = w; P.h = h; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, P.c); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.bindRenderbuffer(gl.RENDERBUFFER, P.d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); gl.bindFramebuffer(gl.FRAMEBUFFER, P.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, P.c, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, P.d); pickDirty = true; }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, P.f); if (pickDirty) { const { b, e, vp } = eyeView(w, h); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); scene(pick, vp, b, e); pickDirty = false; }
+  const q = new Uint8Array(4); gl.readPixels(clamp(floor((cx - o.left) / 2), 0, w - 1), clamp(h - 1 - floor((cy - o.top) / 2), 0, h - 1), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, q); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return q[3] ? { x: q[0] | (q[2] & 15) << 8, y: q[1] | (q[2] >> 4) << 8, front: q[3] > 200 } : null;
+}
+function where(s) { // the 3D point of a stitch
+  if (flatTo) return [(s.x - D.w / 2) * D.sx, (D.h / 2 - s.y) * D.sy, 0]; const v = S.mesh.v; let b = 1e9, k = 0; for (let i = 0; i < v.length; i += 11) if (v[i + 10] < .5) { const d = (v[i + 6] - s.x) ** 2 + (v[i + 7] - s.y) ** 2; if (d < b) { b = d; k = i; } } return [v[k], v[k + 1], v[k + 2]];
+}
+function setSpot(s) { spot = s; const p = D.px[s.y * D.w + s.x], c = p && D.colors[p - 1]; $('spot').textContent = c ? `Outside: ${c.name} at x ${s.x}, y ${s.y}` : 'Outside'; dirty = true; }
+let last = 0;
+function frame(t) {
+  requestAnimationFrame(frame); if (!S || $('stage').hidden) return; const dt = min(.05, (t - last) / 1000 || .016); last = t; const k = 1 - Math.exp(-dt * 9);
+  const r = min(devicePixelRatio || 1, 2), w = round(cv.clientWidth * r), h = round(cv.clientHeight * r); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; dirty = pickDirty = true; }
+  if (goal) { for (const n of ['yaw', 'pitch', 'dist']) cam[n] += (goal[n] - cam[n]) * k; cam.t = cam.t.map((x, i) => x + (goal.t[i] - x) * k); if (abs(goal.yaw - cam.yaw) + abs(goal.pitch - cam.pitch) < .002 && abs(goal.dist - cam.dist) < .05 && hypot(...cam.t.map((x, i) => x - goal.t[i])) < .03) { cam = { ...goal }; goal = null; } dirty = true; }
+  if (flat !== flatTo) { flat += (flatTo - flat) * k; if (abs(flat - flatTo) < .004) flat = flatTo; dirty = true; } if (on.spin && !flatTo && !drag) { cam.yaw += dt * .5; if (goal) goal.yaw += dt * .5; dirty = true; }
+  if (dirty) { dirty = false; pickDirty = true; draw(); }
+}
+
+// ---------- Controls ----------
+const pts = new Map(); let drag = null, hover = 0;
+const pan = (dx, dy) => { const b = basis(cam.yaw, cam.pitch), s = 2 * cam.dist * tan(FOV / 2) / cv.clientHeight; cam.t = along(along(cam.t, b.x, -dx * s), b.y, dy * s); goal = null; dirty = true; };
+function zoom(f, cx, cy) { // keeps the point under the pointer in place
+  goal = null; const o = cv.getBoundingClientRect(), h = pickAt(cx, cy), b = basis(cam.yaw, cam.pitch); if (h) { const d = dot(where(h).map((x, i) => x - cam.t[i]), b.z) * .5; if (cam.dist - d > 3) { cam.t = along(cam.t, b.z, d); cam.dist -= d; } }
+  const n = clamp(cam.dist * f, 3, 700), s = 2 * tan(FOV / 2) / o.height * (cam.dist - n); cam.t = along(along(cam.t, b.x, (cx - o.left - o.width / 2) * s), b.y, -(cy - o.top - o.height / 2) * s); cam.dist = n; dirty = true;
+}
+function closeUp(s) { // turns to face the spot, unless it already shows
+  const p = where(s); let { yaw, pitch } = cam; if (!flatTo) { const v = S.mesh.v, n = [0, 0, 0]; for (let i = 0; i < v.length; i += 11) if (v[i + 10] < .5 && hypot(v[i] - p[0], v[i + 1] - p[1], v[i + 2] - p[2]) < 1.5) for (let d = 0; d < 3; d++) n[d] += v[i + 3 + d]; const m = norm(n); if (dot(m, basis(yaw, pitch).z) < .8) { yaw = Math.atan2(m[0], m[2]); pitch = clamp(Math.asin(clamp(m[1], -1, 1)), -1.2, 1.2); } }
+  on.spin = false; go({ yaw, pitch, t: p, dist: 13 * D.sy / (4 / 30) });
+}
+cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); drag = { pan: e.button === 2 || e.shiftKey || !!flatTo, x: e.clientX, y: e.clientY, moved: 0 }; };
+cv.onpointermove = e => {
+  if (!S) return; const q = pts.get(e.pointerId); if (!q) { if (!pinned && performance.now() - hover > 30) { hover = performance.now(); const h = pickAt(e.clientX, e.clientY); if (h && (!spot || h.x !== spot.x || h.y !== spot.y)) setSpot(h); } return; }
+  const dx = e.clientX - q[0], dy = e.clientY - q[1]; if (pts.size === 2) { const o = [...pts.entries()].find(([k]) => k !== e.pointerId)[1], a = hypot(q[0] - o[0], q[1] - o[1]), b = hypot(e.clientX - o[0], e.clientY - o[1]); zoom(a / max(b, 1), (e.clientX + o[0]) / 2, (e.clientY + o[1]) / 2); pan(dx / 2, dy / 2); }
+  else if (drag) { drag.moved += abs(dx) + abs(dy); if (drag.pan) pan(dx, dy); else { goal = null; cam.yaw -= dx * .0075; cam.pitch = clamp(cam.pitch + dy * .0075, -1.5, 1.5); dirty = true; } } pts.set(e.pointerId, [e.clientX, e.clientY]);
+};
+cv.onpointerup = cv.onpointercancel = e => { pts.delete(e.pointerId); if (drag && drag.moved < 4 && e.type === 'pointerup') { const h = pickAt(e.clientX, e.clientY); pinned = !!h && !(pinned && spot && abs(h.x - spot.x) < 4 && abs(h.y - spot.y) < 4); if (h) setSpot(h); } if (!pts.size) drag = null; };
+cv.ondblclick = e => { const h = pickAt(e.clientX, e.clientY); if (h) { setSpot(h); closeUp(h); } }; cv.oncontextmenu = e => e.preventDefault(); cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(clamp(e.deltaY, -120, 120) * .0022), e.clientX, e.clientY); }, { passive: false });
+function buttons() {
+  const v = $('views'), t = $('tools'), b = (text, f, pressed) => { const x = document.createElement('button'); x.className = 'btn'; x.textContent = text; x.onclick = f; if (pressed !== undefined) x.setAttribute('aria-pressed', pressed); return x; }, flip = k => () => { on[k] = !on[k]; dirty = true; buttons(); };
+  v.replaceChildren(...(flatTo ? [] : Object.entries(S.views).map(([n, [y, p]]) => b(n, () => { on.spin = false; go(home(y, p)); buttons(); }))), b('Stitches', () => closeUp(spot)), b('Whole piece', () => go(home(cam.yaw, flatTo ? 0 : clamp(cam.pitch, -.2, .5)))));
+  t.replaceChildren(b('Flat pieces', () => { flatTo = 1 - flatTo; go(home(...S.start)); buttons(); }, !!flatTo), ...(flatTo ? [] : [b('Spin', flip('spin'), on.spin)]), ...(S.seams ? [b('Seams', flip('seams'), on.seams)] : []), ...(form && !flatTo ? [b('Body form', flip('form'), on.form)] : []), ...(D.kind === 'beanie' && !flatTo ? [b('Cuff folded', () => { folded = !folded; shape(false); }, folded)] : []));
+}
+
+// ---------- Opening a file ----------
+const pause = () => new Promise(r => setTimeout(r, 0));
+async function shape(reset) {
+  const me = ++token, g = Shape.build(D, { folded }); $('busy').hidden = false; let r, t = performance.now(); await pause();
+  do { r = g.next(); if (!r.done && performance.now() - t > 40) { $('busy').style.setProperty('--p', round(r.value * 100) + '%'); await pause(); if (me !== token) return; t = performance.now(); } } while (!r.done);
+  S = r.value; free(body); free(form); body = upload(S.mesh); form = S.form ? upload(S.form) : null; $('busy').hidden = true; if (reset) go(home(...S.start), true); dirty = true; buttons(); document.body.dataset.ready = D.name;
+}
+function busiest() { // a spot with a lot of color changes, for the first close-up
+  let best = -1, s = { x: D.w >> 1, y: D.h >> 1 }; const p = D.pieces.reduce((a, b) => b.art > a.art ? b : a); for (let y = p.y + 14; y < p.y + p.h - 14; y += 8) for (let x = p.x + 14; x < p.x + p.w - 14; x += 8) { let n = 0; const c = new Set(); for (let j = -9; j < 9; j++) for (let i = -9; i < 9; i++) { const k = (y + j) * D.w + x + i; if (D.meta[k] !== 1) { n -= 9; continue; } c.add(D.px[k]); n += D.px[k] !== D.px[k + 1]; } n = min(n, 60) + c.size * 25; if (n > best) { best = n; s = { x, y }; } } return s;
+}
+async function load(name, buf) {
+  const d = Shape.parse(name, buf); D = d; D.file = buf; S = null; delete document.body.dataset.ready; tex.forEach(t => gl.deleteTexture(t)); tex = textures(D); free(quad);
+  quad = upload({ v: new Float32Array([[0, 0], [D.w, 0], [D.w, D.h], [0, D.h]].flatMap(([u, v]) => [0, 0, 0, 0, 0, 1, u, v, 1, 1, 0])), i: new Uint32Array([0, 3, 2, 0, 2, 1]) }); let a = [1e9, 1e9, 0, 0]; for (const p of D.pieces) a = [min(a[0], p.x), min(a[1], p.y), max(a[2], p.x + p.w), max(a[3], p.y + p.h)]; fileBox = [2 * max(D.w / 2 - a[0], a[2] - D.w / 2) * D.sx, 2 * max(D.h / 2 - a[1], a[3] - D.h / 2) * D.sy];
+  $('start').hidden = true; $('stage').hidden = $('save').hidden = $('edit').hidden = false; $('err').hidden = true; flat = flatTo = 0; pinned = false; $('name').textContent = name; $('kind').textContent = `${D.t.product}, ${D.t.size}`; document.title = `${name} - Knit visualizer`;
+  $('yarns').replaceChildren(...D.colors.slice().sort((a, b) => b.art - a.art).map(c => { const s = document.createElement('span'), i = document.createElement('i'); i.style.background = `rgb(${c.rgb})`; s.append(i, c.name + (c.trim ? ' (trim)' : '')); return s; })); setSpot(busiest()); await shape(true);
+}
+async function open(file) { if (!file) return; try { await load(file.name, await file.arrayBuffer()); } catch (e) { fail(e); } }
+function fail(e) { if (typeof e !== 'string') console.error(e); token++; S = null; $('busy').hidden = true; $('stage').hidden = $('save').hidden = $('edit').hidden = true; $('start').hidden = false; $('err').hidden = false; $('err').textContent = typeof e === 'string' ? e : 'This file couldn’t be shown. ' + (e.message || ''); }
+$('file').onchange = e => { open(e.target.files[0]); e.target.value = ''; };
+addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('over'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('over'); }); addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('over'); open(e.dataTransfer.files[0]); });
+$('save').onclick = () => { draw(false); cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = D.name.replace(/\.bmp$/i, '') + '-3d.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); }); dirty = true; };
+// Opens the color swapper in a new tab. Once that page says it's ready, it gets a copy of the open file.
+let editor = null, sending = null;
+$('edit').onclick = () => { sending = { name: D.name, file: D.file }; editor = window.open(window.EMBED?.swapper || 'color-swapper.html'); };
+addEventListener('message', e => { if (editor && e.source === editor && e.data === 'swapper-ready' && sending) { editor.postMessage(sending, '*'); sending = null; } });
+if (!gl) fail('This page needs WebGL 2, which this browser doesn’t support or has turned off.');
+else { setup(); requestAnimationFrame(frame); if (window.EMBED) load(EMBED.name, Uint8Array.from(atob(EMBED.data), c => c.charCodeAt()).buffer).catch(fail); }
+window.viz = { look: (y, p, f = 1) => { const g = home(y, p); g.dist *= f; go(g, true); }, closeUp: (x, y, f = 1) => { setSpot({ x, y }); closeUp(spot); if (goal) { cam = { ...goal }; goal = null; } cam.dist *= f; dirty = true; }, set: (k, v) => { on[k] = v; dirty = true; buttons(); }, flat: v => { flat = flatTo = +v; go(home(...S.start), true); buttons(); } };  // used by tools/visualize.py
+}
+</script></body></html>

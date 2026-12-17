@@ -111,6 +111,8 @@ $('mode').onclick = () => { raw = !raw; render(); }; const undo = () => { if (hi
 addEventListener('keydown', e => { if (D && (e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === 'z') { e.preventDefault(); undo(); } });
 $('save').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([writeBmp()], { type: 'image/bmp' })); a.download = D.name.replace(/(-recolored)?\.bmp$/i, '') + '-recolored.bmp'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9999); dirty = false; };
 $('copy').onclick = async () => { const t = summary(); try { await navigator.clipboard.writeText(t); } catch { const x = document.createElement('textarea'); x.value = t; document.body.append(x); x.select(); document.execCommand('copy'); x.remove(); } $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy changes for Claude', 1500); };
+// Opened from the visualizer's Edit colors button: ask that page for its file.
+if (window.opener) { addEventListener('message', e => { if (e.source === window.opener && typeof e.data?.name === 'string' && e.data.file instanceof ArrayBuffer) open(new File([e.data.file], e.data.name)); }); window.opener.postMessage('swapper-ready', '*'); }
 addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); }); addEventListener('resize', () => D && draw());
 }
 </script></body></html>
